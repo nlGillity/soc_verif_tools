@@ -3,12 +3,13 @@
 
 #include "reg.h"
 #include "reg_types.h"
+#include "testboard.h"
 #include <inttypes.h>
 
 // TODO: TEST_WRITE_VALUE 
 #define TEST_WRITE_VALUE 0xFFFF
 
-#define EQL(value, expected) ((value) ^ (expected)) ? FAIL : PASS
+#define EQL(value, expected) ((value) ^ (expected)) ? TEST_FAIL : TEST_PASS
 
 #define _TYPEDEF_TEST_FN(size) typedef test_res_t (* test ## size ## _fn)(reg ## size ## _t *reg)
 #define TYPEDEF_TEST_FN(size)   _TYPEDEF_TEST_FN(size);
@@ -32,11 +33,11 @@
 #define _DEFINE_RESET_TEST(size) test_res_t reg ## size ## _reset_test(reg ## size ## _t *reg) { \
     if (reg->access != W) { \
         test_res_t res = reg ## size ## _comp_content(reg, reg->reset); \
-        reg->board.reset = res; \
+        testboard_update(&reg->board, TEST_RESET, res); \
         return res; \
     } else { \
-        reg->board.reset = NONE; \
-        return NONE; \
+        testboard_update(&reg->board, TEST_RESET, TEST_NONE); \
+        return TEST_NONE; \
     } \
 }
 #define DEFINE_RESET_TEST(size) _DEFINE_RESET_TEST(size)
@@ -51,11 +52,11 @@
        test_res_t res; \
        reg ## size ## _write(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
        res = reg ## size ## _comp_content(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
-       reg->board.read = res; \
+       testboard_update(&reg->board, TEST_READ, res); \
        return res; \
     } else { \
-        reg->board.read = NONE; \
-        return NONE; \
+        testboard_update(&reg->board, TEST_READ, TEST_NONE); \
+        return TEST_NONE; \
     } \
 }
 #define DEFINE_READ_TEST(size) _DEFINE_READ_TEST(size)
@@ -71,11 +72,11 @@
         uint ## size ## _t data = ~(reg ## size ## _read(reg)); \
         reg ## size ## _write(reg, data); \
         res = reg ## size ## _comp_content(reg, data); \
-        reg->board.write = res; \
+        testboard_update(&reg->board, TEST_WRITE, res); \
         return res; \
     } else { \
-        reg->board.write = NONE; \
-        return NONE; \
+        testboard_update(&reg->board, TEST_WRITE, TEST_NONE); \
+        return TEST_NONE; \
     } \
 }
 #define DEFINE_WRITE_TEST(size) _DEFINE_WRITE_TEST(size)
@@ -92,18 +93,18 @@
         reg ## size ## _write(reg, next_value); \
         test_res_t res; \
         res = reg ## size ## _comp_content(reg, prev_value); \
-        reg->board.neg = res; \
+        testboard_update(&reg->board, TEST_NEG, res); \
         return res; \
     } else if (reg->access == W) { \
         uint ## size ## _t prev_value = reg ## size ## _read(reg); \
         reg ## size ## _write(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
         test_res_t res; \
         res = reg ## size ## _comp_content(reg, prev_value); \
-        reg->board.neg = res; \
+        testboard_update(&reg->board, TEST_NEG, res); \
         return res; \
     } else { \
-        reg->board.neg = NONE; \
-        return NONE; \
+        testboard_update(&reg->board, TEST_NEG, TEST_NONE); \
+        return TEST_NONE; \
     } \
 }
 #define DEFINE_NEG_TEST(size) _DEFINE_NEG_TEST(size)
@@ -117,7 +118,7 @@
     int errors = 0; \
     for (; num ; --num) { \
         test_res_t res = test(regs++); \
-        if (res != NONE) errors += res; \
+        if (res != TEST_NONE) errors += res; \
     } \
     return errors; \
 }

@@ -3,26 +3,19 @@
 
 #include <inttypes.h>
 #include "reg_types.h"
+#include "testboard.h"
+
+// ------------------------------------------------------------------------------------------------------------------------
 
 typedef enum : uint8_t { APPLY, RESTORE } side_effect_t;
 typedef void (*side_effect_fn)(side_effect_t action);
 
-typedef enum : int8_t { NONE = -1, PASS, FAIL } test_res_t;
-typedef struct {
-    test_res_t reset;
-    test_res_t read;
-    test_res_t write;
-    test_res_t neg; 
-} test_board;
-
 typedef enum : uint8_t { W, R, RW } reg_access_t;
-
-// ------------------------------------------------------------------------------------------------------------------------
 
 #define _REG(size) struct reg##size { \
     side_effect_fn read_handler; \
     side_effect_fn write_handler; \
-    test_board board; \
+    testboard board; \
     volatile uint ## size ## _t *const address; \
     const uint ## size ## _t reset; \
     const uint ## size ## _t mask; \
