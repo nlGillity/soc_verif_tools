@@ -1,24 +1,36 @@
 #include "testboard.h"
 
-void testboard_update(testboard *board, test_type_t type, test_res_t res) {
-    switch (type) {
-        case TEST_RESET:
-            board->reset = res;
-            break;
+void test_run(test_field *field) {
+    field->result = field->test();
+}
 
-        case TEST_READ:
-            board->read = res;
-            break;
+void testboard_reset(testboard *board) {
+    for (int i = 0; i < board->num; ++i)
+        board->tests[i].result = TEST_NONE;
+}
 
-        case TEST_WRITE:
-            board->write = res;
-            break;
+void testboard_run(testboard *board) {
+    for (int i = 0; i < board->num; ++i)
+        test_run(&board->tests[i]);
+}
 
-        case TEST_NEG:
-            board->neg = res;
-            break;
-    
-        default:
-            break;
-    }
+uint32_t testboard_count_passed(const testboard *board) {
+    uint32_t count;
+    for (int i = 0; i < board->num; ++i)
+        count += board->tests[i].result == TEST_PASS ? 1 : 0;
+    return count;
+}
+
+uint32_t testboard_count_failed(const testboard *board) {
+    uint32_t count;
+    for (int i = 0; i < board->num; ++i)
+        count += board->tests[i].result == TEST_FAIL ? 1 : 0;
+    return count;
+}
+
+uint32_t testboard_count_skiped(const testboard *board) {
+    uint32_t count;
+    for (int i = 0; i < board->num; ++i)
+        count += board->tests[i].result == TEST_NONE ? 1 : 0;
+    return count;
 }

@@ -32,11 +32,8 @@
 
 #define _DEFINE_RESET_TEST(size) test_res_t reg ## size ## _reset_test(reg ## size ## _t *reg) { \
     if (reg->access != W) { \
-        test_res_t res = reg ## size ## _comp_content(reg, reg->reset); \
-        testboard_update(&reg->board, TEST_RESET, res); \
-        return res; \
+        return reg ## size ## _comp_content(reg, reg->reset); \
     } else { \
-        testboard_update(&reg->board, TEST_RESET, TEST_NONE); \
         return TEST_NONE; \
     } \
 }
@@ -49,13 +46,9 @@
 
 #define _DEFINE_READ_TEST(size) test_res_t reg ## size ## _read_test(reg ## size ## _t *reg) { \
     if (reg->access == RW) { \
-       test_res_t res; \
        reg ## size ## _write(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
-       res = reg ## size ## _comp_content(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
-       testboard_update(&reg->board, TEST_READ, res); \
-       return res; \
+       return reg ## size ## _comp_content(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
     } else { \
-        testboard_update(&reg->board, TEST_READ, TEST_NONE); \
         return TEST_NONE; \
     } \
 }
@@ -68,14 +61,10 @@
 
 #define _DEFINE_WRITE_TEST(size) test_res_t reg ## size ## _write_test(reg ## size ## _t *reg) { \
     if (reg->access == RW) { \
-        test_res_t res; \
         uint ## size ## _t data = ~(reg ## size ## _read(reg)); \
         reg ## size ## _write(reg, data); \
-        res = reg ## size ## _comp_content(reg, data); \
-        testboard_update(&reg->board, TEST_WRITE, res); \
-        return res; \
+        return reg ## size ## _comp_content(reg, data); \
     } else { \
-        testboard_update(&reg->board, TEST_WRITE, TEST_NONE); \
         return TEST_NONE; \
     } \
 }
@@ -91,19 +80,12 @@
         uint ## size ## _t prev_value = reg ## size ## _read(reg); \
         uint ## size ## _t next_value = ~prev_value; \
         reg ## size ## _write(reg, next_value); \
-        test_res_t res; \
-        res = reg ## size ## _comp_content(reg, prev_value); \
-        testboard_update(&reg->board, TEST_NEG, res); \
-        return res; \
+        return reg ## size ## _comp_content(reg, prev_value); \
     } else if (reg->access == W) { \
         uint ## size ## _t prev_value = reg ## size ## _read(reg); \
         reg ## size ## _write(reg, (uint ## size ## _t)TEST_WRITE_VALUE); \
-        test_res_t res; \
-        res = reg ## size ## _comp_content(reg, prev_value); \
-        testboard_update(&reg->board, TEST_NEG, res); \
-        return res; \
+        return reg ## size ## _comp_content(reg, prev_value); \
     } else { \
-        testboard_update(&reg->board, TEST_NEG, TEST_NONE); \
         return TEST_NONE; \
     } \
 }
