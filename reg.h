@@ -19,7 +19,7 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
 
 // ------------------------------------------------------------------------------------------------------------------------
 
-#define __REG(size) struct reg##size { \
+#define _REG(size) struct reg##size { \
     side_effect_fn read_handler; \
     side_effect_fn write_handler; \
     test_board board; \
@@ -28,15 +28,15 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
     const uint ## size ## _t mask; \
     const reg_access_t access; \
 }
-#define REG(size) __REG(size)
+#define REG(size) _REG(size)
 
-#define __TYPEDEF_REG_T(size) typedef REG(size) reg ## size ## _t
-#define TYPEDEF_REG_T(size)   __TYPEDEF_REG_T(size);
+#define _TYPEDEF_REG_T(size) typedef REG(size) reg ## size ## _t
+#define TYPEDEF_REG_T(size)   _TYPEDEF_REG_T(size);
 
 // Template example: reg_t(32) my_reg;
 
-#define __reg_t(size) reg ## size ## _t
-#define reg_t(size)   __reg_t(size)
+#define _reg_t(size) reg ## size ## _t
+#define reg_t(size)   _reg_t(size)
 
 // ------------------------------------------------------------------------------------------------------------------------
 
@@ -44,10 +44,10 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
     Read register value (taking into account side effects)
 */
 
-#define __DECLARE_REG_READ(size) uint ## size ## _t reg ## size ## _read(const reg ## size ## _t *reg);
-#define DECLARE_REG_READ(size) __DECLARE_REG_READ(size)
+#define _DECLARE_REG_READ(size) uint ## size ## _t reg ## size ## _read(const reg ## size ## _t *reg);
+#define DECLARE_REG_READ(size) _DECLARE_REG_READ(size)
 
-#define __DEFINE_REG_READ(size) uint ## size ## _t reg ## size ## _read(const reg ## size ## _t *reg) { \
+#define _DEFINE_REG_READ(size) uint ## size ## _t reg ## size ## _read(const reg ## size ## _t *reg) { \
     uint ## size ## _t value; \
     if (reg->read_handler == 0) { \
         value = *reg->address; \
@@ -58,7 +58,7 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
     } \
     return value; \
 }
-#define DEFINE_REG_READ(size) __DEFINE_REG_READ(size)
+#define DEFINE_REG_READ(size) _DEFINE_REG_READ(size)
 
 // ------------------------------------------------------------------------------------------------------------------------
 
@@ -66,10 +66,10 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
     Write to register (taking into account side effects)
 */
 
-#define __DECLARE_REG_WRITE(size) void reg ## size ## _write(reg ## size ## _t *reg, uint ## size ## _t value);
-#define DECLARE_REG_WRITE(size) __DECLARE_REG_WRITE(size)
+#define _DECLARE_REG_WRITE(size) void reg ## size ## _write(reg ## size ## _t *reg, uint ## size ## _t value);
+#define DECLARE_REG_WRITE(size) _DECLARE_REG_WRITE(size)
 
-#define __DEFINE_REG_WRITE(size) void reg ## size ## _write(reg ## size ## _t *reg, uint ## size ## _t value) { \
+#define _DEFINE_REG_WRITE(size) void reg ## size ## _write(reg ## size ## _t *reg, uint ## size ## _t value) { \
     if (reg->write_handler == 0) { \
         *reg->address = value; \
     } else { \
@@ -78,22 +78,22 @@ typedef enum : uint8_t { W, R, RW } reg_access_t;
         reg->write_handler(RESTORE); \
     } \
 }
-#define DEFINE_REG_WRITE(size) __DEFINE_REG_WRITE(size)
+#define DEFINE_REG_WRITE(size) _DEFINE_REG_WRITE(size)
 
 //////////////////////////////////    C O D E    G E N E R A T I O N    ///////////////////////////////////////////////////
 
-#define GENERATOR(size) TYPEDEF_REG_T(size)     \
-                        DECLARE_REG_READ(size)  \
-                        DECLARE_REG_WRITE(size) 
+#define DECLARES(size) TYPEDEF_REG_T(size)     \
+                       DECLARE_REG_READ(size)  \
+                       DECLARE_REG_WRITE(size) 
 
-GENERATE(GENERATOR)
+GENERATOR(DECLARES)
 
-#undef GENERATOR
+#undef DECLARES
 
-////////////////////////////////////    ___ G E N E R I C S    ////////////////////////////////////////////////////////////
+////////////////////////////////////    __ G E N E R I C S    ////////////////////////////////////////////////////////////
 
-#define reg_read(reg) _Generic(reg, GENERIC_REGPTR_X(read))(reg)
-#define reg_write(reg, value) _Generic(reg, GENERIC_REGPTR_X(write) )(reg, value)
+#define reg_read(reg) _Generic(reg, X_GENERIC_REGPTR(read))(reg)
+#define reg_write(reg, value) _Generic(reg, X_GENERIC_REGPTR(write))(reg, value)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
